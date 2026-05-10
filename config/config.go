@@ -1,0 +1,101 @@
+package config
+
+import (
+	"log"
+	"os"
+	"strconv"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct {
+	Server  ServerConfig
+	DB      DBConfig
+	Redis   RedisConfig
+	JWT     JWTConfig
+	App     AppSettings
+}
+
+type ServerConfig struct {
+	Port string
+	Mode string
+}
+
+type DBConfig struct {
+	Host     string
+	Port     string
+	User     string
+	Password string
+	Name     string
+	Charset  string
+}
+
+type RedisConfig struct {
+	Host     string
+	Port     string
+	Password string
+	DB       int
+}
+
+type JWTConfig struct {
+	Secret       string
+	ExpireHours  int
+}
+
+type AppSettings struct {
+	RateLimitPerMinute int
+	CacheTTLSeconds    int
+}
+
+var GlobalConfig *Config
+
+func LoadConfig() {
+	if err := godotenv.Load(); err != nil {
+		log.Printf("Warning: .env file not found, using default values")
+	}
+
+	GlobalConfig = &Config{
+		Server: ServerConfig{
+			Port: getEnv("SERVER_PORT", "8080"),
+			Mode: getEnv("SERVER_MODE", "debug"),
+		},
+		DB: DBConfig{
+			Host:     getEnv("DB_HOST", "localhost"),
+			Port:     getEnv("DB_PORT", "3306"),
+			User:     getEnv("DB_USER", "root"),
+			Password: getEnv("DB_PASSWORD", "root"),
+			Name:     getEnv("DB_NAME", "job_portal"),
+			Charset:  getEnv("DB_CHARSET", "utf8mb4"),
+		},
+		Redis: RedisConfig{
+			Host:     getEnv("REDIS_HOST", "localhost"),
+			Port:     getEnv("REDIS_PORT", "6379"),
+			Password: getEnv("REDIS_PASSWORD", ""),
+			DB:       getEnvAsInt("REDIS_DB", 0),
+		},
+		JWT: JWTConfig{
+			Secret:      getEnv("JWT_SECRET", "default-secret-key"),
+			ExpireHours: getEnvAsInt("JWT_EXPIRE_HOURS", 24),
+		},
+		App: AppSettings{
+			RateLimitPerMinute: getEnvAsInt("RATE_LIMIT_PER_MINUTE", 5),
+			CacheTTLSeconds:    getEnvAsInt("CACHE_TTL_SECONDS", 300),
+		},
+	}
+}
+
+func getEnv(key, defaultValue string) string {
+	if value, exists := os.LookupEnv(key); exists {
+		return value
+	}
+	return defaultValue
+}
+
+func getEnvAsInt(key string, defaultValue int) int {
+	if value, exists := os.LookupEnv(key); exists {
+		if intValue, err := strconv.Atoi(value); err == nil {
+			return intValue
+		}
+	}
+	return defaultValue
+}
